@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stardust Now · Dark Sky Eco Retreat</title>
+<meta name="description" content="Stardust Now, a cosmic journey by Mark and Wendy Osmond. Preview the cover and opening page. The full book opens with the password supplied with the Odyssey Pro.">
+<meta name="theme-color" content="#070b14">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #070b14; color: #f3efe4; font-family: Georgia, "Times New Roman", serif; }
+  header { padding: 28px 20px 8px; text-align: center; }
+  header p { letter-spacing: .16em; text-transform: uppercase; font-size: 12px; color: #c4a46a; margin: 0 0 8px; font-family: system-ui, sans-serif; }
+  h1 { font-weight: 500; font-size: 34px; margin: 0; }
+  h1 span { display: block; font-style: italic; font-size: 16px; color: #d7d3c8; margin-top: 6px; }
+  .lead { max-width: 640px; margin: 14px auto 0; color: #d7d3c8; font-size: 16px; line-height: 1.5; }
+  .preview { display: grid; gap: 18px; max-width: 980px; margin: 28px auto; padding: 0 16px; }
+  @media (min-width: 800px) { .preview { grid-template-columns: 1fr 1fr; } }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid #2a3142; }
+  figcaption { font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: .04em; color: #8d8678; margin-top: 8px; text-align: center; }
+  .actions { text-align: center; padding: 8px 16px 48px; }
+  button, .btn { font-family: system-ui, sans-serif; background: transparent; color: #f0d9a0; border: 1px solid #c4a46a; padding: 12px 22px; font-size: 15px; cursor: pointer; }
+  button:hover, .btn:hover { background: #c4a46a; color: #070b14; }
+  .fine { font-family: system-ui, sans-serif; color: #8d8678; font-size: 13px; margin-top: 14px; }
+  .mask, .reader { position: fixed; inset: 0; background: rgba(7,11,20,.92); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 5; }
+  .mask.open, .reader.open { display: flex; }
+  .dialog { width: min(440px, 100%); background: #101726; border: 1px solid #2a3142; padding: 28px 22px; text-align: center; }
+  .dialog h2 { font-weight: 500; font-size: 24px; margin: 0 0 8px; }
+  .dialog p { color: #d7d3c8; font-size: 15px; line-height: 1.5; }
+  input { width: 100%; margin: 8px 0 14px; padding: 12px; background: #070b14; color: #f3efe4; border: 1px solid #c4a46a; font-size: 18px; text-align: center; font-family: system-ui, sans-serif; }
+  .err { color: #e7b4a4; min-height: 1.2em; font-family: system-ui, sans-serif; font-size: 14px; }
+  .reader { flex-direction: column; background: #070b14; }
+  .reader bar, .tools { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; font-family: system-ui, sans-serif; }
+  canvas { max-width: min(960px, 100%); max-height: calc(100vh - 74px); width: auto; height: auto; background: #000; }
+</style>
+</head>
+<body>
+<header>
+  <p>Dark Sky Eco Retreat</p>
+  <h1>Stardust Now <span>A Cosmic Journey</span></h1>
+  <p class="lead">A first look at the cover and the opening page. The full book is included with the Unistellar Odyssey Pro. The password is in the telescope pack, not on this page.</p>
+</header>
+<div class="preview">
+  <figure>
+    <img src="./cover.jpg" alt="Cover of Stardust Now, a cosmic journey by Mark and Wendy Osmond">
+    <figcaption>Cover</figcaption>
+  </figure>
+  <figure>
+    <img src="./opening.jpg" alt="Opening page, A Voyage Through the Cosmos">
+    <figcaption>Opening page</figcaption>
+  </figure>
+</div>
+<div class="actions">
+  <button type="button" id="openBtn">Continue into the book</button>
+  <p class="fine">Mark and Wendy Osmond · Coonabarabran</p>
+</div>
+
+<div class="mask" id="mask">
+  <form class="dialog" id="gate">
+    <h2>The rest of the journey</h2>
+    <p>Enter the password from the card in the Odyssey Pro pack.</p>
+    <input id="word" name="word" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Password">
+    <div class="err" id="err"></div>
+    <button type="submit">Open the book</button>
+  </form>
+</div>
+
+<div class="reader" id="reader">
+  <div class="tools">
+    <button type="button" id="prev">Previous</button>
+    <span id="count"></span>
+    <button type="button" id="next">Next</button>
+    <button type="button" id="close">Close</button>
+  </div>
+  <canvas id="page"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  var mask = document.getElementById("mask");
+  var err = document.getElementById("err");
+  var reader = document.getElementById("reader");
+  var canvas = document.getElementById("page");
+  var count = document.getElementById("count");
+  var pdfDoc = null;
+  var pageNo = 1;
+
+  document.getElementById("openBtn").onclick = function () {
+    err.textContent = "";
+    mask.classList.add("open");
+    document.getElementById("word").focus();
+  };
+  mask.addEventListener("click", function (e) { if (e.target === mask) mask.classList.remove("open"); });
+
+  document.getElementById("gate").onsubmit = function (e) {
+    e.preventDefault();
+    var word = document.getElementById("word").value;
+    err.textContent = "Opening…";
+    pdfjsLib.getDocument({ url: "./Stardust-Now.pdf", password: word }).promise.then(function (doc) {
+      pdfDoc = doc;
+      pageNo = 1;
+      mask.classList.remove("open");
+      reader.classList.add("open");
+      document.getElementById("word").value = "";
+      show(pageNo);
+    }).catch(function () {
+      err.textContent = "That password is not recognised. The word is on the card in the Odyssey Pro pack.";
+    });
+  };
+
+  function show(n) {
+    pdfDoc.getPage(n).then(function (page) {
+      var fit = Math.min(960 / page.getViewport({ scale: 1 }).width, (window.innerHeight - 74) / page.getViewport({ scale: 1 }).height);
+      var viewport = page.getViewport({ scale: Math.max(fit, 0.4) });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport });
+      count.textContent = n + " / " + pdfDoc.numPages;
+    });
+  }
+  document.getElementById("prev").onclick = function () { if (pdfDoc && pageNo > 1) show(--pageNo); };
+  document.getElementById("next").onclick = function () { if (pdfDoc && pageNo < pdfDoc.numPages) show(++pageNo); };
+  document.getElementById("close").onclick = function () { reader.classList.remove("open"); };
+</script>
+</body>
+</html>
