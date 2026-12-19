@@ -1,0 +1,29 @@
+name: decode-binaries
+on:
+  push:
+    branches: [main]
+    paths: ['.publish-b64/**']
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode binary assets
+        run: |
+          cd .publish-b64
+          find . -name '*.b64' | while read f; do
+            out="../${f#./}"
+            out="${out%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+          done
+      - name: Remove encoded copies and commit
+        run: |
+          git rm -r -q .publish-b64
+          git config user.name "Darkskyeco"
+          git config user.email "mosmond63@gmail.com"
+          git add -A
+          git commit -m "Decode binary assets for Our Dark Sky Holiday"
+          git push origin HEAD:main
