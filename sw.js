@@ -1,4 +1,4 @@
-const CACHE = "our-dark-sky-holiday-v20261219c";
+const CACHE = "our-dark-sky-holiday-v20261219d";
 
 const PRECACHE = [
   "/todays-run/",
@@ -24,6 +24,7 @@ const PRECACHE = [
   "/todays-run/icons/favicon-32.png",
   "/todays-run/icons/favicon-48.png",
   "/todays-run/manifest.webmanifest",
+  "/todays-run/install-app.js",
 ];
 
 function isShellAsset(url) {
